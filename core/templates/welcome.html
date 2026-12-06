@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-lg mt-12 border">
+    <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">Hostel Complaint Management System Portal</h1>
+        <p class="text-sm text-gray-500 mt-1">Select your role to proceed</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Role Dropdown -->
+        <div class="mb-5">
+            <label class="block text-gray-700 font-semibold mb-2">Select Role</label>
+            <select name="role" id="roleSelect" onchange="toggleActionButtons()" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-gray-800 font-medium" required>
+                <option value="STUDENT">Student</option>
+                <option value="TECHNICIAN">Technician</option>
+                <option value="ADMIN">Admin</option>
+            </select>
+        </div>
+
+        <!-- Dynamic Action Selection -->
+        <div class="mb-6">
+            <label class="block text-gray-700 font-semibold mb-2">Select Action</label>
+            <select name="action" id="actionSelect" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50 text-gray-800 font-medium" required>
+                <option value="login">Login</option>
+                <option value="register" id="registerOption">Register</option>
+            </select>
+        </div>
+
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg shadow-md transition duration-200">
+            Proceed
+        </button>
+    </form>
+</div>
+
+<!-- Pass Django variable safely to JS -->
+{{ admin_exists|json_script:"admin-exists-data" }}
+
+<script>
+function toggleActionButtons() {
+    var role = document.getElementById("roleSelect").value;
+    var registerOpt = document.getElementById("registerOption");
+    var actionSelect = document.getElementById("actionSelect");
+    
+    // Safely parse the JSON data rendered by Django
+    var adminExists = JSON.parse(document.getElementById('admin-exists-data').textContent);
+
+    if (role === "ADMIN" && adminExists) {
+        registerOpt.style.display = "none";
+        actionSelect.value = "login"; // Force Login for Admin if Admin already exists
+    } else {
+        registerOpt.style.display = "block";
+    }
+}
+toggleActionButtons();
+</script>
+{% endblock %}

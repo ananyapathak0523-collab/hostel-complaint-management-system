@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-lg mt-10 border">
+    <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">
+        Register as {% if role == 'TECHNICIAN' %}Technician{% elif role == 'ADMIN' %}Admin{% else %}Student{% endif %}
+    </h2>
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="role" value="{{ role }}">
+
+        <!-- Username -->
+        <div class="mb-4">
+            <label class="block text-gray-700 font-semibold mb-1">Username</label>
+            <input type="text" name="username" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-4">
+            <label class="block text-gray-700 font-semibold mb-1">Password</label>
+            <input type="password" name="password" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+
+        {% if role == 'STUDENT' %}
+        <!-- Room Number (Student Only) -->
+        <div class="mb-4">
+            <label class="block text-gray-700 font-semibold mb-1">Room Number</label>
+            <input type="text" name="room_number" placeholder="e.g. B-102" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+        </div>
+        {% elif role == 'TECHNICIAN' %}
+        <!-- Specialization Dropdown (Technician Only) -->
+        <div class="mb-4">
+            <label class="block text-gray-700 font-semibold mb-1">Specialization</label>
+            <select name="specialization" class="w-full border p-2.5 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-gray-50" required>
+                <option value="" disabled selected>Select Specialization</option>
+                <option value="Plumber">Plumber</option>
+                <option value="Electrician">Electrician</option>
+                <option value="Carpenter">Carpenter</option>
+                <option value="Network Technician">Network / Wi-Fi Technician</option>
+                <option value="HVAC / AC Technician">HVAC / AC Technician</option>
+                <option value="Housekeeping / Cleaner">Housekeeping / Cleaner</option>
+                <option value="General Maintenance">General Maintenance</option>
+            </select>
+        </div>
+        {% endif %}
+
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg shadow mt-2">
+            Complete Registration
+        </button>
+    </form>
+</div>
+{% endblock %}

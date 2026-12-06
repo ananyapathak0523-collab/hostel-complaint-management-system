@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center">
+        <h1 class="text-3xl font-bold text-gray-800">
+            {% if user.role == 'ADMIN' %}Manage Leave Requests{% else %}My Leave Requests{% endif %}
+        </h1>
+        {% if user.role == 'STUDENT' %}
+        <a href="{% url 'apply_leave' %}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded-lg shadow transition">
+            + Apply for Leave
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-amber-50 p-6 rounded-xl border border-amber-200">
+            <p class="text-amber-800 font-bold text-xs uppercase">Pending Requests</p>
+            <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ pending_count }}</p>
+        </div>
+        <div class="bg-emerald-50 p-6 rounded-xl border border-emerald-200">
+            <p class="text-emerald-800 font-bold text-xs uppercase">Approved Requests</p>
+            <p class="text-3xl font-extrabold text-emerald-600 mt-1">{{ approved_count }}</p>
+        </div>
+        <div class="bg-rose-50 p-6 rounded-xl border border-rose-200">
+            <p class="text-rose-800 font-bold text-xs uppercase">Rejected Requests</p>
+            <p class="text-3xl font-extrabold text-rose-600 mt-1">{{ rejected_count }}</p>
+        </div>
+    </div>
+
+    <!-- Main Table -->
+    <div class="bg-white rounded-xl shadow border overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-100 text-gray-600 text-xs uppercase border-b">
+                        <th class="p-4">Leave ID</th>
+                        {% if user.role == 'ADMIN' %}
+                        <th class="p-4">Student</th>
+                        {% endif %}
+                        <th class="p-4">Dates</th>
+                        <th class="p-4">Destination</th>
+                        <th class="p-4">Reason</th>
+                        <th class="p-4">Status</th>
+                        <th class="p-4">Gate Pass</th>
+                        {% if user.role == 'ADMIN' %}
+                        <th class="p-4">Action</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y text-sm">
+                    {% for leave in leaves %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4 font-bold text-indigo-600">{{ leave.leave_id }}</td>
+                        {% if user.role == 'ADMIN' %}
+                        <td class="p-4 font-medium text-gray-800">
+                            {{ leave.student.username }} <span class="text-xs text-gray-400">(Room {{ leave.student.room_number|default:"N/A" }})</span>
+                        </td>
+                        {% endif %}
+                        <td class="p-4 text-gray-700">{{ leave.start_date }} to {{ leave.end_date }}</td>
+                        <td class="p-4 text-gray-700">{{ leave.destination }}</td>
+                        <td class="p-4 text-gray-600">{{ leave.reason }}</td>
+
+                        <!-- STATUS COLUMN -->
+<td class="p-4">
+    {% if leave.status == 'APPROVED' or leave.status == 'LATE' %}
+        <span class="bg-green-100 text-green-800 text-xs px-2.5 py-1 rounded-full font-bold">APPROVED</span>
+    {% elif leave.status == 'REJECTED' %}
+        <span class="bg-red-100 text-red-800 text-xs px-2.5 py-1 rounded-full font-bold">REJECTED</span>
+    {% else %}
+        <span class="bg-yellow-100 text-yellow-800 text-xs px-2.5 py-1 rounded-full font-bold">PENDING</span>
+    {% endif %}
+</td>
+
+                        <!-- GATE PASS / QR -->
+                        <td class="p-4">
+                            {% if leave.status == 'APPROVED' or leave.status == 'LATE' %}
+                                <a href="{% url 'leave_detail' leave.leave_id %}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-2.5 py-1 rounded text-xs transition inline-flex items-center gap-1 shadow-sm">
+                                    📱 View QR Pass
+                                </a>
+                            {% else %}
+                                <span class="text-xs text-gray-400 italic">Not Available</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- ADMIN ACTION BUTTONS -->
+                        {% if user.role == 'ADMIN' %}
+                        <td class="p-4">
+                            {% if leave.status == 'PENDING' %}
+                            <div class="flex gap-2">
+                                <form action="{% url 'update_leave_status' leave.leave_id 'APPROVED' %}" method="POST">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1 rounded text-xs transition">
+                                        Approve
+                                    </button>
+                                </form>
+                                <form action="{% url 'update_leave_status' leave.leave_id 'REJECTED' %}" method="POST">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1 rounded text-xs transition">
+                                        Reject
+                                    </button>
+                                </form>
+                            </div>
+                            {% else %}
+                            <span class="text-xs text-gray-400 italic">Processed</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="p-6 text-center text-gray-500">No leave requests found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

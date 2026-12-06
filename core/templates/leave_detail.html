@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-6 rounded-xl shadow border text-center">
+    <h2 class="text-xl font-bold text-gray-800 mb-2">Hostel Gate Pass</h2>
+    <p class="text-xs text-gray-500 mb-4">Leave ID: {{ leave.leave_id }}</p>
+
+    {% if is_late %}
+    <!-- Curfew Alert Banner -->
+    <div class="mb-4 p-3 bg-red-100 border border-red-300 text-red-800 text-xs font-bold rounded-lg animate-pulse">
+        ⚠️ LATE RETURN ALERT: Student past approved curfew time!
+    </div>
+    {% endif %}
+
+    <div class="border p-4 rounded-lg bg-gray-50 mb-4 inline-block">
+        {% if qr_code %}
+            <img src="data:image/png;base64,{{ qr_code }}" alt="QR Pass" class="w-48 h-48 mx-auto">
+            <p class="text-xs font-semibold text-green-700 mt-2">✓ Approved Pass (Scan at Gate)</p>
+        {% else %}
+            <p class="text-sm text-yellow-700 py-8">QR Pass generated upon Warden/Guardian Approval.</p>
+        {% endif %}
+    </div>
+
+    <div class="text-left text-sm space-y-2 border-t pt-4">
+        <p><strong>Student:</strong> {{ leave.student.username }}</p>
+        <p><strong>Destination:</strong> {{ leave.destination }}</p>
+        <p><strong>Duration:</strong> {{ leave.start_date }} to {{ leave.end_date }}</p>
+        <p><strong>Status:</strong> <span class="font-bold text-indigo-600">{{ leave.status }}</span></p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header Banner -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Technician Task Board</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Assigned repairs and work order updates.</p>
+        </div>
+        
+    </div>
+
+    <!-- Task List Container -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            <h2 class="font-bold text-slate-800 text-base">Assigned Maintenance Tasks</h2>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+            {% for task in tasks %}
+            <div class="p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:bg-slate-50/60 transition">
+                <div class="space-y-1">
+                    <span class="inline-block text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md border border-indigo-100">
+                        #{{ task.complaint_id }}
+                    </span>
+                    <h3 class="text-lg font-bold text-slate-900">{{ task.title }}</h3>
+                    <p class="text-xs text-slate-500 flex items-center gap-2">
+                        <span>Room / Location: <b class="text-slate-700">{{ task.location }}</b></span>
+                        <span>&bull;</span>
+                        <span>Status: 
+                            <span class="font-bold text-indigo-600">{{ task.status }}</span>
+                        </span>
+                    </p>
+                </div>
+                
+                <div>
+                    <a href="{% url 'complaint_detail' task.complaint_id %}" 
+                       class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-sm text-xs transition">
+                        <span>View & Update</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="p-12 text-center text-slate-400">
+                <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <p class="font-medium text-slate-500">No tasks assigned to you right now.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

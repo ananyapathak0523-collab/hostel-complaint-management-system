@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Top Card Header & Actions -->
+    <div class="bg-white p-6 rounded-xl shadow border flex justify-between items-center">
+        <div>
+            <div class="flex items-center gap-3">
+                <h1 class="text-2xl font-bold text-gray-800">Complaint #{{ complaint.complaint_id }}</h1>
+                <span class="px-3 py-1 text-xs font-bold rounded-full 
+                    {% if complaint.status == 'CLOSED' or complaint.status == 'VERIFIED' %}bg-green-100 text-green-800
+                    {% elif complaint.status == 'COMPLETED' %}bg-blue-100 text-blue-800
+                    {% elif complaint.status == 'IN_PROGRESS' or complaint.status == 'ASSIGNED' %}bg-yellow-100 text-yellow-800
+                    {% elif complaint.status == 'ESCALATED' or complaint.status == 'REOPENED' %}bg-red-100 text-red-800
+                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                    {{ complaint.get_status_display|default:complaint.status }}
+                </span>
+            </div>
+            <p class="text-sm text-gray-500 mt-1">Submitted on {{ complaint.created_at|date:"M d, Y - h:i A" }}</p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="text-gray-400 hover:text-red-600 font-bold text-xl px-2 py-1 rounded transition" title="Close Dashboard">×</a>
+    </div>
+
+    <!-- SECTION 1: STUDENT'S COMPLAINT DETAILS -->
+    <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-lg font-bold text-indigo-700 border-b pb-2 flex items-center gap-2">
+            1. Student Complaint Details
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+                <p class="text-gray-500">Student Name:</p>
+                <p class="font-semibold text-gray-800">{{ complaint.student.username }} (Room: {{ complaint.student.room_number|default:"N/A" }})</p>
+            </div>
+            <div>
+                <p class="text-gray-500">Category & Location:</p>
+                <p class="font-semibold text-gray-800">{{ complaint.category.name|default:"General" }} - {{ complaint.location }}</p>
+            </div>
+            <div>
+                <p class="text-gray-500">Title:</p>
+                <p class="font-semibold text-gray-800">{{ complaint.title }}</p>
+            </div>
+            <div>
+                <p class="text-gray-500">Priority Level:</p>
+                <p class="font-semibold text-gray-800">
+                    Suggested: <span class="text-gray-700">{{ complaint.suggested_priority|default:"Normal" }}</span> | 
+                    Admin set: <span class="text-indigo-600 font-bold">{{ complaint.admin_priority|default:"Not set" }}</span>
+                </p>
+            </div>
+        </div>
+        <div>
+            <p class="text-gray-500 text-sm">Description:</p>
+            <div class="bg-gray-50 p-3 rounded-lg text-sm text-gray-700 mt-1 border">
+                {{ complaint.description }}
+            </div>
+        </div>
+        {% if complaint.photo %}
+        <div>
+            <p class="text-gray-500 text-sm mb-1">Attached Photo by Student:</p>
+            <a href="{{ complaint.photo.url }}" target="_blank">
+                <img src="{{ complaint.photo.url }}" class="w-48 h-32 object-cover rounded-lg border hover:opacity-90 transition">
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- REOPEN COMPLAINT OPTION FOR STUDENTS -->
+        {% if user == complaint.student and complaint.status in 'COMPLETED VERIFIED CLOSED' %}
+        <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <p class="font-bold text-amber-800">Is the issue still unresolved?</p>
+                <p class="text-xs text-amber-600">If the problem persists, click below to reopen this complaint with HIGH priority.</p>
+            </div>
+            <form action="{% url 'reopen_complaint' complaint.complaint_id %}" method="POST">
+                {% csrf_token %}
+                <button type="submit" onclick="return confirm('Are you sure you want to reopen this complaint?');" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded shadow transition text-sm whitespace-nowrap">
+                    Reopen Complaint
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ADMIN CONTROL PANEL -->
+    {% if user.role == 'ADMIN' %}
+    <div class="p-6 bg-white border border-gray-200 rounded-xl shadow space-y-4">
+        <h3 class="font-bold text-gray-800 text-md border-b pb-2">Admin Actions & Assignment</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Assign / Reassign Technician -->
+            <form action="{% url 'assign_technician' complaint.complaint_id %}" method="POST" class="space-y-3">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Assign Technician</label>
+                    <select name="technician_id" required class="w-full p-2 border rounded-lg text-sm bg-white">
+                        <option value="">-- Select Technician --</option>
+                        {% for tech in technicians %}
+                        <option value="{{ tech.id }}" {% if complaint.technician_id == tech.id or complaint.technician.id == tech.id %}selected{% endif %}>
+                            {{ tech.username }} ({{ tech.specialization|default:"General" }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Set Admin Priority</label>
+                    <select name="admin_priority" class="w-full p-2 border rounded-lg text-sm bg-white">
+                        <option value="LOW" {% if complaint.admin_priority == 'LOW' %}selected{% endif %}>Low</option>
+                        <option value="MEDIUM" {% if complaint.admin_priority == 'MEDIUM' or not complaint.admin_priority %}selected{% endif %}>Medium</option>
+                        <option value="HIGH" {% if complaint.admin_priority == 'HIGH' %}selected{% endif %}>High</option>
+                        <option value="CRITICAL" {% if complaint.admin_priority == 'CRITICAL' %}selected{% endif %}>Critical</option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition w-full shadow">
+                    Save Assignment
+                </button>
+            </form>
+
+            <!-- Verification / Status Summary -->
+            <div class="flex flex-col justify-between border-t md:border-t-0 md:border-l pt-4 md:pt-0 md:pl-6">
+                <div>
+                    <p class="text-xs font-semibold text-gray-600 mb-1">Status Control</p>
+                    <p class="text-sm text-gray-600">Current Status: <span class="font-bold text-indigo-700">{{ complaint.get_status_display|default:complaint.status }}</span></p>
+                </div>
+                {% if complaint.status == 'COMPLETED' %}
+                <form action="{% url 'verify_complaint' complaint.complaint_id %}" method="POST" class="mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg text-sm transition shadow">
+                        ✓ Verify & Close Complaint
+                    </button>
+                </form>
+                {% else %}
+                <p class="text-xs text-gray-400 italic mt-2">Verification is available once the technician completes work.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- SECTION 2: TECHNICIAN WORK DETAILS & REPORT -->
+    <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-lg font-bold text-blue-700 border-b pb-2 flex items-center gap-2">
+            2. Technician Assignment & Work Report
+        </h2>
+        {% if complaint.technician %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <p class="text-gray-500">Assigned Technician:</p>
+                    <p class="font-semibold text-gray-800">{{ complaint.technician.username }} ({{ complaint.technician.specialization|default:"General Maintenance" }})</p>
+                </div>
+                <div>
+                    <p class="text-gray-500">Assignment Timeline:</p>
+                    <p class="font-semibold text-gray-800">
+                        Assigned on: {{ complaint.assigned_at|date:"M d, Y"|default:"Recently" }} |
+                        Expected: {{ complaint.expected_completion|date:"M d, Y"|default:"As soon as possible" }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Single Work Report Object OR Related Set Support -->
+            {% if complaint.work_report or complaint.work_report.all %}
+                <div class="space-y-4 pt-2">
+                    <h3 class="text-sm font-bold text-gray-700">Submitted Work Completion Report:</h3>
+                    
+                    {% if complaint.work_report.work_done %}
+                    <!-- Single Work Report Object -->
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg space-y-2 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-blue-900">Completion Details</span>
+                            <span class="font-bold text-blue-800 bg-blue-200 px-2.5 py-0.5 rounded text-xs">Cost: ₹{{ complaint.work_report.cost|default:"0.00" }}</span>
+                        </div>
+                        <p><strong class="text-gray-700">Work Done:</strong> {{ complaint.work_report.work_done }}</p>
+                        {% if complaint.work_report.materials_used %}
+                            <p><strong class="text-gray-700">Materials Used:</strong> {{ complaint.work_report.materials_used }}</p>
+                        {% endif %}
+                        {% if complaint.work_report.proof_photo %}
+                        <div class="pt-2">
+                            <p class="text-xs text-gray-500 mb-1">Technician Work Proof Photo:</p>
+                            <a href="{{ complaint.work_report.proof_photo.url }}" target="_blank">
+                                <img src="{{ complaint.work_report.proof_photo.url }}" class="w-48 h-32 object-cover rounded-lg border hover:opacity-90 transition">
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <!-- Queryset Work Report (work_report.all) -->
+                    {% for report in complaint.work_report.all %}
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg space-y-2 text-sm">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-blue-900">Submitted on: {{ report.created_at|date:"M d, Y - h:i A" }}</span>
+                            <span class="font-bold text-blue-800 bg-blue-200 px-2.5 py-0.5 rounded text-xs">Cost: ₹{{ report.cost|default:"0.00" }}</span>
+                        </div>
+                        <p><strong class="text-gray-700">Work Done:</strong> {{ report.work_done }}</p>
+                        <p><strong class="text-gray-700">Materials Used:</strong> {{ report.materials_used|default:"None listed" }}</p>
+                        {% if report.proof_photo %}
+                        <div class="pt-2">
+                            <p class="text-xs text-gray-500 mb-1">Technician Work Proof Photo:</p>
+                            <a href="{{ report.proof_photo.url }}" target="_blank">
+                                <img src="{{ report.proof_photo.url }}" class="w-48 h-32 object-cover rounded-lg border hover:opacity-90 transition">
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            {% else %}
+                <p class="text-sm text-gray-500 italic bg-gray-50 p-3 rounded border">
+                    Technician has been assigned, but work report has not been submitted yet.
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="text-sm text-gray-500 italic bg-gray-50 p-3 rounded border">
+                No technician assigned to this complaint yet.
+            </p>
+        {% endif %}
+
+        <!-- TECHNICIAN ACTION FORM -->
+        {% if user.role == 'TECHNICIAN' and complaint.technician == user %}
+        <div class="mt-4 p-5 bg-indigo-50 border border-indigo-100 rounded-xl">
+            <h3 class="font-bold text-indigo-900 mb-2">Technician Actions</h3>
+            {% if complaint.status == 'ASSIGNED' %}
+                <p class="text-sm text-gray-600 mb-4">You have been assigned this complaint. Please accept or decline the task:</p>
+                <div class="flex gap-4">
+                    <a href="{% url 'accept_task' complaint.complaint_id %}" class="bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-2 rounded-lg text-sm transition shadow">
+                        ✓ Accept Task
+                    </a>
+                    <a href="{% url 'reject_task' complaint.complaint_id %}" class="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2 rounded-lg text-sm transition shadow" onclick="return confirm('Are you sure you want to decline this task?');">
+                        ✕ Decline / Reject Task
+                    </a>
+                </div>
+            {% elif complaint.status == 'IN_PROGRESS' or complaint.status == 'ESCALATED' %}
+                <p class="text-sm text-gray-600 mb-4">Task Accepted! When finished fixing the issue, please submit your work report below:</p>
+                <form method="POST" action="{% url 'submit_work_report' complaint.complaint_id %}" enctype="multipart/form-data" class="space-y-4">
+                    {% csrf_token %}
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Work Completed Details *</label>
+                        <textarea name="work_done" rows="3" class="w-full border p-2 text-sm rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white" placeholder="Describe what was repaired or serviced..." required></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Materials Used (Optional)</label>
+                            <input type="text" name="materials_used" class="w-full border p-2 text-sm rounded-lg bg-white" placeholder="e.g., Pipe fitting, LED driver">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Cost Incurred (₹)</label>
+                            <input type="number" step="0.01" name="cost" class="w-full border p-2 text-sm rounded-lg bg-white" value="0.00">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Upload Work Proof Photo</label>
+                        <input type="file" name="proof_photo" class="w-full border p-2 text-sm rounded-lg bg-white">
+                    </div>
+                    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-lg text-sm transition shadow">
+                        Submit Work Report & Mark Completed
+                    </button>
+                </form>
+            {% else %}
+                <p class="text-sm text-gray-600">Current Task Status: <span class="font-bold text-indigo-700">{{ complaint.get_status_display|default:complaint.status }}</span></p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 3: STUDENT FEEDBACK & RATING -->
+    <div class="bg-white p-6 rounded-xl shadow border space-y-4">
+        <h2 class="text-lg font-bold text-yellow-600 border-b pb-2 flex items-center gap-2">
+            3. Student Feedback & Rating
+        </h2>
+        
+        <!-- DISPLAY SUBMITTED FEEDBACK -->
+        {% if complaint.feedback or complaint.feedback.all %}
+            {% if complaint.feedback.rating %}
+                <!-- Single Feedback Object -->
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg space-y-2 text-sm">
+                    <div class="flex items-center gap-2">
+                        <span class="text-amber-500 font-bold text-lg">★ {{ complaint.feedback.rating }}/5 Stars</span>
+                    </div>
+                    <p><strong class="text-gray-700">Student Comment:</strong> {{ complaint.feedback.comment|default:"No comment provided." }}</p>
+                </div>
+            {% else %}
+                <!-- Feedback Queryset (feedback.all) -->
+                {% for fb in complaint.feedback.all %}
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg space-y-2 text-sm">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-1 text-yellow-500 font-bold text-base">
+                            ★ <span class="text-xs text-gray-700 ml-1">({{ fb.rating }}/5 Stars)</span>
+                        </div>
+                        <span class="text-xs text-gray-400">{{ fb.created_at|date:"M d, Y - h:i A" }}</span>
+                    </div>
+                    <p><strong class="text-gray-700">Student Comment:</strong> {{ fb.comment|default:"No comment provided." }}</p>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% elif user == complaint.student and complaint.status in 'COMPLETED VERIFIED CLOSED REOPENED' %}
+            <!-- FEEDBACK FORM (FOR THE STUDENT ONCE COMPLETED/CLOSED) -->
+            <form action="{% url 'submit_feedback' complaint.complaint_id %}" method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block font-semibold text-gray-700 text-sm mb-2">Rate the service provided:</label>
+                    <select name="rating" required class="p-2 border rounded-lg font-bold text-amber-600 bg-white text-sm">
+                        <option value="5">★ ★ ★ ★ ★ (5 - Excellent)</option>
+                        <option value="4">★ ★ ★ ★ ☆ (4 - Good)</option>
+                        <option value="3">★ ★ ★ ☆ ☆ (3 - Average)</option>
+                        <option value="2">★ ★ ☆ ☆ ☆ (2 - Poor)</option>
+                        <option value="1">★ ☆ ☆ ☆ ☆ (1 - Unresolved / Bad)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="comment" class="block font-semibold text-gray-700 text-sm mb-1">Comments (Optional):</label>
+                    <textarea id="comment" name="comment" rows="3" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white" placeholder="Share your experience regarding the repair quality..."></textarea>
+                </div>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg shadow transition text-sm">
+                    Submit Feedback
+                </button>
+            </form>
+        {% else %}
+            <p class="text-sm text-gray-500 italic bg-gray-50 p-3 rounded border">
+                No feedback or rating has been submitted by the student yet.
+            </p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

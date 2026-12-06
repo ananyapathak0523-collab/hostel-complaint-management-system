@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Header Banner -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Admin Dashboard</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Overview of hostel maintenance complaints, assignments, and resolution statuses.</p>
+        </div>
+        <a href="{% url 'analytics' %}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition shadow flex items-center gap-2">
+            📈 View Analytics
+        </a>
+    </div>
+
+    <!-- CURFEW & LATE RETURN ALERT BANNER -->
+    {% if overdue_leaves %}
+<div class="bg-red-50 border-l-4 border-red-500 rounded-lg p-4 mb-6 shadow-sm">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+            <span class="flex h-3 w-3 relative">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+            </span>
+            <h3 class="text-sm font-bold text-red-800">
+                Curfew Violation Alerts ({{ overdue_leaves|length }})
+            </h3>
+        </div>
+        <a href="/leave/list/" class="text-xs font-semibold text-red-600 hover:text-red-800 underline">
+            View All Leaves &rarr;
+        </a>
+    </div>
+
+    <!-- Shows max 2 items to keep UI clean -->
+    <ul class="mt-2 text-xs text-red-700 space-y-1 pl-5 list-disc">
+        {% for leave in overdue_leaves|slice:":2" %}
+            <li>
+                <span class="font-bold">{{ leave.student.get_full_name|default:leave.student.username }}</span> 
+                (Room {{ leave.student.room_number }}) &mdash; Expected back on {{ leave.end_date|date:"b. d, Y" }}
+            </li>
+        {% endfor %}
+    </ul>
+    
+    {% if overdue_leaves|length > 2 %}
+        <p class="text-[11px] text-red-500 mt-1 italic">
+            + {{ overdue_leaves|length|add:"-2" }} more overdue students...
+        </p>
+    {% endif %}
+</div>
+{% endif %}
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Complaints</p>
+                <p class="text-2xl font-black text-slate-900 mt-1">{{ counts.total }}</p>
+            </div>
+            <div class="p-3 bg-slate-100 text-slate-600 rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-sky-600 uppercase tracking-wider">In Progress</p>
+                <p class="text-2xl font-black text-sky-600 mt-1">{{ counts.in_progress }}</p>
+            </div>
+            <div class="p-3 bg-sky-50 text-sky-600 rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-rose-600 uppercase tracking-wider">Escalated</p>
+                <p class="text-2xl font-black text-rose-600 mt-1">{{ counts.escalated }}</p>
+            </div>
+            <div class="p-3 bg-rose-50 text-rose-600 rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Resolved</p>
+                <p class="text-2xl font-black text-emerald-600 mt-1">{{ counts.resolved }}</p>
+            </div>
+            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manage Complaints Table -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+    <div class="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Manage Complaints & Assign Work
+        </h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider font-bold border-b border-slate-100">
+                    <th class="p-4">ID</th>
+                    <th class="p-4">Issue Details</th>
+                    <th class="p-4">Student</th>
+                    <th class="p-4">Status</th>
+                    <th class="p-4">Technician</th>
+                    <th class="p-4">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+                {% for c in complaints %}
+                <tr class="hover:bg-slate-50/60 transition">
+                    <!-- ID -->
+                    <td class="p-4 font-bold text-indigo-600 text-xs">
+                        <a href="{% url 'complaint_detail' c.complaint_id %}" class="hover:underline">#{{ c.complaint_id }}</a>
+                    </td>
+
+                    <!-- Title & Location -->
+                    <td class="p-4">
+                        <p class="font-bold text-slate-800">{{ c.title }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Room / Loc: <span class="font-semibold text-slate-600">{{ c.location }}</span></p>
+                    </td>
+
+                    <!-- Student Name -->
+                    <td class="p-4 font-medium text-slate-700">
+                        {{ c.student.username }}
+                    </td>
+
+                    <!-- Status Badges -->
+                    <td class="p-4">
+                        {% if c.status == 'SUBMITTED' %}
+                            <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-bold border border-amber-200">
+                                SUBMITTED
+                            </span>
+                        {% elif c.status == 'ESCALATED' %}
+                            <span class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 text-xs px-2.5 py-1 rounded-full font-bold border border-rose-200 animate-pulse">
+                                ⚠️ ESCALATED
+                            </span>
+                        {% elif c.status == 'REOPENED' %}
+                            <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 text-xs px-2.5 py-1 rounded-full font-bold border border-purple-200">
+                                REOPENED
+                            </span>
+                        {% elif c.status == 'COMPLETED' or c.status == 'VERIFIED' %}
+                            <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-xs px-2.5 py-1 rounded-full font-bold border border-emerald-200">
+                                COMPLETED
+                            </span>
+                        {% elif c.status == 'CLOSED' %}
+                            <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded-full font-bold border border-slate-200">
+                                CLOSED
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 bg-sky-50 text-sky-700 text-xs px-2.5 py-1 rounded-full font-bold border border-sky-200">
+                                {{ c.get_status_display|default:c.status }}
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Assigned Technician -->
+                    <td class="p-4 text-xs font-semibold text-slate-700">
+                        {% if c.technician %}
+                            <span class="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-800 border border-slate-200">
+                                {{ c.technician.username }}
+                            </span>
+                        {% else %}
+                            <span class="text-slate-400 italic">Unassigned</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Dynamic Action Column -->
+                    <td class="p-4">
+                        {% if c.status == 'COMPLETED' or c.status == 'VERIFIED' %}
+                            <!-- 1. COMPLETED WORK: Show Review & Verify / Close Options -->
+                            <div class="flex gap-2 items-center">
+                                <a href="{% url 'complaint_detail' c.complaint_id %}" class="inline-flex bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 transition border border-indigo-200 rounded-lg text-xs items-center gap-1">
+                                    👁️ Review
+                                </a>
+                                <form action="{% url 'verify_complaint' c.complaint_id %}" method="POST" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition shadow-sm inline-flex items-center gap-1">
+                                        ✓ Verify & Close
+                                    </button>
+                                </form>
+                            </div>
+
+                        {% elif c.status == 'SUBMITTED' or not c.technician %}
+                            <!-- 2. UNASSIGNED / SUBMITTED: Show Assign Dropdown -->
+                            <form action="{% url 'assign_technician' c.complaint_id %}" method="POST" class="flex gap-2 items-center">
+                                {% csrf_token %}
+                                <select name="technician_id" required class="border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 p-1.5 rounded-lg text-xs focus:ring-indigo-500">
+                                    <option value="">Select Tech</option>
+                                    {% for tech in technicians %}
+                                        <option value="{{ tech.id }}">{{ tech.username }} ({{ tech.specialization|default:"General" }})</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition shadow-sm">
+                                    Assign
+                                </button>
+                            </form>
+
+                        {% else %}
+                            <!-- 3. IN PROGRESS / ASSIGNED / ESCALATED / CLOSED: Track Status -->
+                            <a href="{% url 'complaint_detail' c.complaint_id %}" class="text-indigo-600 hover:text-indigo-800 font-bold text-xs inline-flex items-center gap-1">
+                                🔍 Track Status &rarr;
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="p-12 text-center text-slate-400 font-medium">No complaints logged yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

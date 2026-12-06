@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<div class="max-w-6xl mx-auto bg-white p-8 rounded-xl shadow-md border border-gray-100">
+    <!-- Header Section -->
+    <div class="flex justify-between items-center mb-6 border-b pb-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Analytics & Warden Insights</h1>
+            <p class="text-xs text-gray-500 mt-1">Real-time statistics on maintenance tasks and staff output.</p>
+        </div>
+        <button onclick="exportToExcel()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow transition text-sm flex items-center gap-2">
+            📊 Export Reports to Excel
+        </button>
+    </div>
+
+    <!-- Analytics Visual Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+        
+        <!-- Category Breakdown Chart -->
+        <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 shadow-sm">
+            <h3 class="font-bold text-gray-700 mb-4 text-sm uppercase tracking-wide">Repair Categories Breakdown</h3>
+            <div class="relative w-full h-64 flex justify-center items-center">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Technician Performance Metrics -->
+        <div class="bg-gray-50 p-5 rounded-xl border border-gray-200 shadow-sm">
+            <h3 class="font-bold text-gray-700 mb-4 text-sm uppercase tracking-wide">Technician Performance Metrics</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm" id="techTable">
+                    <thead>
+                        <tr class="border-b border-gray-300 text-gray-500 uppercase text-xs">
+                            <th class="pb-3 font-semibold">Technician</th>
+                            <th class="pb-3 font-semibold">Specialization</th>
+                            <th class="pb-3 font-semibold text-right">Completed Tasks</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for tech in technicians %}
+                        <tr class="hover:bg-gray-100 transition">
+                            <td class="py-3 font-medium text-gray-800">{{ tech.username }}</td>
+                            <td class="py-3 text-gray-600">{{ tech.specialization|default:"General" }}</td>
+                            <td class="py-3 text-right text-indigo-600 font-bold text-base">{{ tech.completed_tasks }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="py-4 text-center text-gray-500 italic">No technician metrics recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Render Python lists safely into HTML script tags to prevent editor JS syntax errors -->
+{{ cat_labels|json_script:"cat-labels-data" }}
+{{ cat_counts|json_script:"cat-counts-data" }}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Read data safely from JSON script elements
+        const labels = JSON.parse(document.getElementById('cat-labels-data').textContent || '[]');
+        const counts = JSON.parse(document.getElementById('cat-counts-data').textContent || '[]');
+
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: counts,
+                    backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    });
+
+    // Client-side Excel Export
+    function exportToExcel() {
+        const table = document.getElementById("techTable");
+        const wb = XLSX.utils.table_to_book(table, { sheet: "Technicians" });
+        XLSX.writeFile(wb, "Hostel_Performance_Report.xlsx");
+    }
+</script>
+{% endblock %}

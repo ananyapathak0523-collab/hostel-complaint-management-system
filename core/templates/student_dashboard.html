@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="space-y-8">
+
+    <!-- Top Header Banner -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Student Dashboard</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Welcome back, <span class="font-bold text-indigo-600">{{ user.username }}</span>. Track maintenance & leave applications.</p>
+        </div>
+        
+        
+    </div>
+
+    <!-- Stat Overview Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Card 1 -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between hover:shadow-md transition duration-200">
+            <div>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Complaints</p>
+                <p class="text-3xl font-extrabold text-slate-900 mt-1">{{ total }}</p>
+            </div>
+            <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between hover:shadow-md transition duration-200">
+            <div>
+                <p class="text-xs font-bold text-amber-600 uppercase tracking-wider">Pending / In Progress</p>
+                <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ pending }}</p>
+            </div>
+            <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between hover:shadow-md transition duration-200">
+            <div>
+                <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Resolved</p>
+                <p class="text-3xl font-extrabold text-emerald-600 mt-1">{{ resolved }}</p>
+            </div>
+            <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Maintenance Complaints Section -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+            <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
+                Recent Maintenance Complaints
+            </h2>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider font-bold border-b border-slate-100">
+                        <th class="py-3 px-6">ID</th>
+                        <th class="py-3 px-6">Title</th>
+                        <th class="py-3 px-6">Category</th>
+                        <th class="py-3 px-6">Status</th>
+                        <th class="py-3 px-6 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for c in complaints %}
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-4 px-6 font-bold text-indigo-600 text-xs">
+                            #{{ c.complaint_id }}
+                        </td>
+                        <td class="py-4 px-6 font-semibold text-slate-800">
+                            {{ c.title }}
+                        </td>
+                        <td class="py-4 px-6 text-slate-600">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                {{ c.category.name }}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6">
+                            {% if c.status == 'COMPLETED' or c.status == 'VERIFIED' %}
+                                <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-xs px-2.5 py-1 rounded-full font-bold border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> RESOLVED
+                                </span>
+                            {% elif c.status == 'REOPENED' %}
+                                <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 text-xs px-2.5 py-1 rounded-full font-bold border border-purple-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span> REOPENED
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1 bg-sky-50 text-sky-700 text-xs px-2.5 py-1 rounded-full font-bold border border-sky-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span> {{ c.status }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <a href="{% url 'complaint_detail' c.complaint_id %}" 
+                               class="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition">
+                                <span>Track</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-slate-400">
+                            <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                            <p class="font-medium text-slate-500">No complaints submitted yet.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Leave Applications Section -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+            <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                My Leave Applications
+            </h2>
+            <a href="{% url 'leave_list' %}" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold inline-flex items-center gap-1">
+                View All Leaves &rarr;
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/80 text-slate-500 text-[11px] uppercase tracking-wider font-bold border-b border-slate-100">
+                        <th class="py-3 px-6">Leave ID</th>
+                        <th class="py-3 px-6">Dates</th>
+                        <th class="py-3 px-6">Destination</th>
+                        <th class="py-3 px-6">Reason</th>
+                        <th class="py-3 px-6">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                    {% for l in leaves %}
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-4 px-6 font-bold text-purple-600 text-xs">
+                            #{{ l.leave_id }}
+                        </td>
+                        <td class="py-4 px-6 text-slate-700 font-medium text-xs">
+                            {{ l.start_date }} <span class="text-slate-400">to</span> {{ l.end_date }}
+                        </td>
+                        <td class="py-4 px-6 text-slate-700 font-medium">
+                            {{ l.destination }}
+                        </td>
+                        <td class="py-4 px-6 text-slate-500 max-w-xs truncate">
+                            {{ l.reason }}
+                        </td>
+                        <td class="py-4 px-6">
+                            {% if l.status == 'APPROVED' %}
+                                <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-xs px-2.5 py-1 rounded-full font-bold border border-emerald-200">
+                                    APPROVED
+                                </span>
+                            {% elif l.status == 'REJECTED' %}
+                                <span class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 text-xs px-2.5 py-1 rounded-full font-bold border border-rose-200">
+                                    REJECTED
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-700 text-xs px-2.5 py-1 rounded-full font-bold border border-amber-200">
+                                    PENDING
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-slate-400">
+                            <p class="font-medium text-slate-500">No leave applications submitted yet.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
